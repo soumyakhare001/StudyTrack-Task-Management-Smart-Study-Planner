@@ -2,7 +2,7 @@
 import axios from 'axios';
 import React, { useEffect, useState } from 'react';
 import { serverurl } from '../App';
-import { FiBookOpen } from 'react-icons/fi';
+import { FiBookOpen, FiCalendar, FiArrowLeft, FiPlus, FiCheckCircle, FiEdit2, FiTrash2 } from 'react-icons/fi';
 import { FaCheck } from 'react-icons/fa';
 import { useNavigate } from 'react-router';
 
@@ -32,7 +32,6 @@ function ShowTask() {
         typeof response.data.message === 'string' &&
         response.data.message.toLowerCase().includes('do not have any task')
       ) {
-        // The backend uses a message to indicate an empty task list.
         settasks([]);
         setErrorMessage('');
       } else {
@@ -131,13 +130,18 @@ function ShowTask() {
       String(task.TaskTittle || '').toLowerCase().includes(query) ||
       String(task.discription || '').toLowerCase().includes(query) ||
       String(task.periority || '').toLowerCase().includes(query) ||
-      String(task.status || '').toLowerCase().includes(query)
+      String(task.status || '').toLowerCase().includes(query) ||
+      String(task.dueDate || '').toLowerCase().includes(query)
     );
   });
+
+  const buttonStyle =
+    "inline-flex items-center justify-center gap-2 rounded-xl px-3 py-2 text-sm font-medium transition-colors";
 
   return (
     <div className="min-h-screen w-full bg-purple-50 p-4 sm:p-6">
       <div className="mx-auto w-full max-w-7xl">
+
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0">
             <p>Your Workspace</p>
@@ -149,21 +153,32 @@ function ShowTask() {
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => navigation("/deadlines")}
+              className={`${buttonStyle} bg-purple-200 text-purple-800 hover:bg-purple-300`}
+            >
+              <FiCalendar size={16} />
+              Deadline
+            </button>
+
             <button
               type="button"
               onClick={() => navigation('/home')}
-              className="w-fit cursor-pointer rounded-xl bg-purple-200 px-4 py-3 text-purple-800 hover:bg-purple-300"
+              className={`${buttonStyle} bg-white text-purple-800 border border-purple-200 hover:bg-purple-100`}
             >
-              ← Dashboard
+              <FiArrowLeft size={16} />
+              Dashboard
             </button>
 
             <button
               type="button"
               onClick={() => navigation('/addTask')}
-              className="w-fit cursor-pointer rounded-xl bg-purple-200 px-4 py-3 text-purple-800 hover:bg-purple-300"
+              className={`${buttonStyle} bg-purple-600 text-white hover:bg-purple-700`}
             >
-              + Add New Task
+              <FiPlus size={17} />
+              Add Task
             </button>
           </div>
         </div>
@@ -207,7 +222,8 @@ function ShowTask() {
                 onClick={() => navigation('/addTask')}
                 className="mt-4 cursor-pointer rounded-xl bg-purple-200 px-4 py-2 text-purple-800 hover:bg-purple-300"
               >
-                + Add Task
+                <FiPlus className="inline mr-1" />
+                Add Task
               </button>
             </div>
           ) : filteredTasks.length === 0 ? (
@@ -219,12 +235,13 @@ function ShowTask() {
               {filteredTasks.map((task) => (
                 <div
                   key={task._id}
-                  className="flex h-[360px] min-w-0 flex-col gap-4 rounded-2xl bg-white p-4 shadow-lg"
+                  className="flex h-[400px] min-w-0 flex-col gap-4 rounded-2xl bg-white p-4 shadow-lg"
                 >
                   <div className="flex items-center justify-between gap-3">
                     <div className="flex h-[45px] w-[45px] shrink-0 items-center justify-center rounded-xl bg-purple-200">
                       <FiBookOpen className="text-purple-600" size={22} />
                     </div>
+
                     <div className="max-w-[120px] break-words rounded-xl bg-amber-100 px-3 py-2 text-center text-sm">
                       {task.periority || 'No priority'}
                     </div>
@@ -251,31 +268,56 @@ function ShowTask() {
                     </p>
                   </div>
 
-                  <div className="mt-auto flex flex-wrap items-center justify-end gap-2">
+                  <div className="flex items-center justify-between gap-2 rounded-xl bg-purple-50 px-3 py-2">
+                    <span className="text-sm font-medium text-purple-700">
+                      Due Date
+                    </span>
+
+                    <span className="text-sm text-gray-600">
+                      {task.dueDate
+                        ? new Date(task.dueDate).toLocaleDateString('en-IN', {
+                            day: '2-digit',
+                            month: 'short',
+                            year: 'numeric',
+                          })
+                        : 'No deadline'}
+                    </span>
+                  </div>
+
+                  <div className="mt-auto flex items-center justify-end gap-2">
                     <button
                       type="button"
+                      title="Update status"
+                      aria-label="Update status"
                       onClick={() => StatusHandeler(task._id)}
-                      className="min-h-[40px] flex-1 cursor-pointer rounded-xl bg-purple-200 px-2 py-2 text-sm text-purple-800 hover:bg-purple-300"
+                      className="flex h-10 flex-1 cursor-pointer items-center justify-center gap-1 rounded-xl bg-purple-100 px-2 text-sm text-purple-800 hover:bg-purple-200"
                     >
-                      {String(task.status || '').trim().toLowerCase() === 'completed'
-                        ? 'Update Status'
-                        : 'Complete'}
+                      <FiCheckCircle size={16} />
+                      <span>
+                        {String(task.status || '').trim().toLowerCase() === 'completed'
+                          ? 'Status'
+                          : 'Complete'}
+                      </span>
                     </button>
 
                     <button
                       type="button"
+                      title="Edit task"
+                      aria-label="Edit task"
                       onClick={() => navigation(`/edittask/${task._id}`)}
-                      className="min-h-[40px] flex-1 cursor-pointer rounded-xl bg-purple-200 px-2 py-2 text-sm text-purple-800 hover:bg-purple-300"
+                      className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-xl bg-purple-100 text-purple-800 hover:bg-purple-200"
                     >
-                      Edit
+                      <FiEdit2 size={17} />
                     </button>
 
                     <button
                       type="button"
+                      title="Delete task"
+                      aria-label="Delete task"
                       onClick={() => DeleteHandeler(task._id)}
-                      className="min-h-[40px] flex-1 cursor-pointer rounded-xl bg-purple-200 px-2 py-2 text-sm text-purple-800 hover:bg-purple-300"
+                      className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-xl bg-red-50 text-red-600 hover:bg-red-100"
                     >
-                      Delete
+                      <FiTrash2 size={17} />
                     </button>
                   </div>
                 </div>

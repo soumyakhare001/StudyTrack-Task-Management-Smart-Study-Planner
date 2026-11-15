@@ -1,4 +1,3 @@
-
 import axios from "axios";
 import { useState } from "react";
 import { serverurl } from "../App";
@@ -11,6 +10,7 @@ function AddTask() {
   const [discription, setdicription] = useState("");
   const [subject, setsubject] = useState("");
   const [periority, setperiority] = useState("medium");
+  const [dueDate, setDueDate] = useState("");
   const [saving, setSaving] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
 
@@ -44,6 +44,7 @@ function AddTask() {
           discription: discription.trim(),
           subject: subject.trim(),
           periority,
+          dueDate: dueDate || null,
         },
         {
           withCredentials: true,
@@ -187,6 +188,29 @@ function AddTask() {
                 <option value="high">🔴 High Priority</option>
               </select>
             </div>
+          </div>
+
+          {/* Due Date - Added */}
+          <div>
+            <label
+              htmlFor="dueDate"
+              className="mb-2 block text-sm font-semibold text-[#30284b]"
+            >
+              Due Date
+              
+            </label>
+
+            <input
+              id="dueDate"
+              type="date"
+              value={dueDate}
+              onChange={(e) => setDueDate(e.target.value)}
+              className="w-full rounded-xl border border-[#e8e2f5] bg-[#fcfaff] px-4 py-3.5 text-sm text-[#30284b] outline-none transition focus:border-[#927cf5] focus:ring-4 focus:ring-[#927cf5]/10"
+            />
+
+            <p className="mt-1 text-xs text-[#9689b1]">
+              Choose when this task should be completed.
+            </p>
           </div>
 
           {/* Reminder */}

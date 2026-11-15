@@ -19,6 +19,7 @@ function EditTask() {
   const [discription, setdisription] = useState("");
   const [subject, setsubject] = useState("");
   const [periority, setperiority] = useState("medium");
+  const [dueDate, setDueDate] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
@@ -42,6 +43,13 @@ function EditTask() {
         setdisription(task.discription || "");
         setsubject(task.subject || "");
         setperiority(task.periority || "medium");
+
+        // Added: Load the existing due date
+        setDueDate(
+          task.dueDate
+            ? new Date(task.dueDate).toISOString().split("T")[0]
+            : ""
+        );
       } catch (error) {
         console.error(
           "Error fetching task:",
@@ -80,6 +88,7 @@ function EditTask() {
           discription,
           subject,
           periority,
+          dueDate: dueDate || null, // Added
         },
         { withCredentials: true }
       );
@@ -179,6 +188,7 @@ function EditTask() {
                 onChange={(e) => setdisription(e.target.value)}
                 className="w-full resize-none rounded-xl border border-[#e8e2f5] bg-[#fcfaff] px-4 py-3.5 text-sm text-[#30284b] outline-none transition placeholder:text-[#aaa2bd] focus:border-[#927cf5] focus:ring-4 focus:ring-[#927cf5]/10"
               />
+
               <p className="mt-1 text-right text-xs text-[#9689b1]">
                 {discription.length}/200
               </p>
@@ -236,6 +246,31 @@ function EditTask() {
                   </select>
                 </div>
               </div>
+            </div>
+
+            {/* Added: Due Date */}
+            <div>
+              <label
+                htmlFor="dueDate"
+                className="mb-2 block text-sm font-semibold text-[#30284b]"
+              >
+                Due Date
+                <span className="ml-2 font-normal text-[#aaa2bd]">
+                  (Optional)
+                </span>
+              </label>
+
+              <input
+                id="dueDate"
+                type="date"
+                value={dueDate}
+                onChange={(e) => setDueDate(e.target.value)}
+                className="w-full rounded-xl border border-[#e8e2f5] bg-[#fcfaff] px-4 py-3.5 text-sm text-[#30284b] outline-none transition focus:border-[#927cf5] focus:ring-4 focus:ring-[#927cf5]/10"
+              />
+
+              <p className="mt-1 text-xs text-[#9689b1]">
+                Choose when this task should be completed.
+              </p>
             </div>
 
             <div className="flex items-start gap-3 rounded-xl border border-[#eee7ff] bg-[#f8f5ff] p-4">

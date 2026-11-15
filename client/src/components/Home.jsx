@@ -3,7 +3,14 @@ import { useCallback, useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
 import axios from "axios";
 import { serverurl } from "../App";
-import { FiBookOpen } from "react-icons/fi";
+import {
+  FiBookOpen,
+  FiZap,
+  FiCalendar,
+  FiPlus,
+  FiLogOut,
+  FiTrash2
+} from "react-icons/fi";
 import { FaCheck } from "react-icons/fa";
 
 function Home() {
@@ -55,6 +62,10 @@ function Home() {
     }
   }, [location.pathname, getTasks]);
 
+  const openZen = () => {
+    window.location.href = "http://localhost:5174";
+  };
+
   const handleLogout = async () => {
     try {
       setAccountLoading(true);
@@ -66,7 +77,7 @@ function Home() {
         { withCredentials: true }
       );
 
-      navigate("/signin", { replace: true });
+      navigate("/", { replace: true });
     } catch (err) {
       setAccountMessage(
         err.response?.data?.message ||
@@ -177,7 +188,8 @@ function Home() {
             </p>
 
             <h1 className="text-3xl font-bold sm:text-4xl">
-              Welcome back! <span className="text-violet-500">✦</span>
+              Welcome to your study space!{" "}
+              <span className="text-violet-500">✦</span>
             </h1>
 
             <p className="mt-2 text-sm text-gray-500">
@@ -185,29 +197,55 @@ function Home() {
             </p>
           </div>
 
-          <div className="flex flex-wrap gap-3">
+          <div className="flex flex-wrap items-center gap-2">
+
+            <button
+              onClick={openZen}
+              title="Open Zen"
+              className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-violet-600 to-purple-500 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
+            >
+              <FiZap size={17} />
+              Open Zen
+            </button>
+
+            <button
+              onClick={() => navigate("/deadlines")}
+              title="Deadline Manager"
+              className="inline-flex items-center gap-2 rounded-xl border border-violet-200 bg-white px-3.5 py-2.5 text-sm font-medium text-violet-700 transition hover:bg-violet-50"
+            >
+              <FiCalendar size={17} />
+              Deadline
+            </button>
+
             <button
               onClick={() => navigate("/addTask")}
-              className="rounded-xl bg-violet-500 px-5 py-3 font-semibold text-white transition hover:bg-violet-600"
+              title="Add a new task"
+              className="inline-flex items-center gap-2 rounded-xl border border-violet-200 bg-white px-3.5 py-2.5 text-sm font-medium text-violet-700 transition hover:bg-violet-50"
             >
-              + Add Task
+              <FiPlus size={18} />
+              Add Task
             </button>
 
             <button
               onClick={handleLogout}
               disabled={accountLoading}
-              className="rounded-xl border border-violet-200 px-4 py-3 font-semibold text-violet-700 transition hover:bg-violet-50 disabled:opacity-50"
+              title="Logout"
+              className="inline-flex items-center gap-2 rounded-xl border border-gray-200 bg-white px-3.5 py-2.5 text-sm font-medium text-gray-600 transition hover:bg-gray-50 disabled:opacity-50"
             >
+              <FiLogOut size={17} />
               {accountLoading ? "Please wait..." : "Logout"}
             </button>
 
             <button
               onClick={handleDeleteAccount}
               disabled={accountLoading}
-              className="rounded-xl border border-red-200 px-4 py-3 font-semibold text-red-600 transition hover:bg-red-50 disabled:opacity-50"
+              title="Delete Account"
+              className="inline-flex items-center gap-2 rounded-xl border border-red-200 bg-white px-3.5 py-2.5 text-sm font-medium text-red-600 transition hover:bg-red-50 disabled:opacity-50"
             >
-              Delete Account
+              <FiTrash2 size={17} />
+              Delete
             </button>
+
           </div>
         </header>
 

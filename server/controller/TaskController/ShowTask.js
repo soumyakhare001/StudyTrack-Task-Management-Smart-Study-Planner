@@ -11,7 +11,7 @@ export const ShowTask = async (req, res) => {
 
     const tasks = await Task.find({
       owner: req.userId,
-    }).select("TaskTittle discription periority status");
+    }).select("TaskTittle discription periority status dueDate");
 
     // No tasks is a valid result, not an error.
     return res.status(200).json(tasks);

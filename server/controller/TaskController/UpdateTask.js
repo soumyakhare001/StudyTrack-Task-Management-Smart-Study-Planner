@@ -3,7 +3,13 @@ import { Task } from "../../models/TaskModel.js";
 
 export const UpdateTask = async (req, res) => {
   try {
-    const { TaskTittle, discription, subject, periority } = req.body;
+    const {
+      TaskTittle,
+      discription,
+      subject,
+      periority,
+      dueDate,
+    } = req.body;
 
     if (
       typeof TaskTittle !== "string" ||
@@ -12,6 +18,19 @@ export const UpdateTask = async (req, res) => {
       return res.status(400).json({
         message: "Task title is required",
       });
+    }
+
+    // Validate due date
+    let parsedDueDate = null;
+
+    if (dueDate) {
+      parsedDueDate = new Date(dueDate);
+
+      if (Number.isNaN(parsedDueDate.getTime())) {
+        return res.status(400).json({
+          message: "Please provide a valid due date",
+        });
+      }
     }
 
     const updatedTask = await Task.findOneAndUpdate(
@@ -25,6 +44,7 @@ export const UpdateTask = async (req, res) => {
           discription,
           subject,
           periority,
+          dueDate: parsedDueDate,
         },
       },
       {

@@ -38,6 +38,10 @@ const TaskSchema = new mongoose.Schema({
     enum: ["pending", "completed"],
     default: "pending",
   },
+  dueDate: {
+    type: Date,
+    default: null
+  },
 
   owner: {
     type: mongoose.Schema.Types.ObjectId,
@@ -45,6 +49,7 @@ const TaskSchema = new mongoose.Schema({
     required: [true, "Task owner is required"],
     index: true,
   },
+
 });
 
 export const Task = mongoose.model("Task", TaskSchema);

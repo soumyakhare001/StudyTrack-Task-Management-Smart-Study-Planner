@@ -1,19 +1,24 @@
 
 import express from 'express';
-import dotenv from 'dotenv';
+import "dotenv/config";
 import { ConnectDb } from './Config/ConnectDb.js';
 import cors from 'cors';
 import { router } from './Routers/Router.js';
 import cookieParser from 'cookie-parser';
+import AvailabilityRoutes from './Routers/AvailabilityRoutes.js'
+import TaskIntegrationRoutes from "./Routers/TaskIntegrationRoutes.js";
+import ZenSessionRoutes from "./Routers/ZenSessionRoutes.js";
+import NotificationRoutes from "./Routers/NotificationRoutes.js";
+import { startSessionReminderScheduler } from "./services/Zen/SessionReminderScheduler.js";
 
-dotenv.config();
+
 
 const app = express();
 const port = process.env.PORT || 5000;
 
 const allowedOrigins = [
   'http://localhost:5173',
-  'https://task-management-system-five-pink.vercel.app'
+  'http://localhost:5174'
 ];
 
 const isAllowedOrigin = (origin) => {
@@ -45,22 +50,27 @@ app.use(cors({
 
 app.use(express.json());
 app.use(cookieParser());
-
+app.use("/api/notifications", NotificationRoutes);
 app.get('/', (req, res) => {
   res.json('hello');
 });
 
 app.use('/api', router);
+app.use('/api/zen/availability', AvailabilityRoutes);
+app.use("/api/zen/tasks", TaskIntegrationRoutes);
+router.use("/zen/sessions", ZenSessionRoutes);
 
 const startServer = async () => {
   try {
     await ConnectDb();
 
+    startSessionReminderScheduler();
+
     app.listen(port, () => {
-      console.log('Listening on port:', port);
+      console.log("Listening on port:", port);
     });
   } catch (error) {
-    console.error('Failed to connect to the database:', error);
+    console.error("Failed to connect to the database:", error);
     process.exit(1);
   }
 };

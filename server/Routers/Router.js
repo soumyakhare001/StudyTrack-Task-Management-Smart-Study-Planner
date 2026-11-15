@@ -1,4 +1,6 @@
-
+import AvailabilityRoutes from "./AvailabilityRoutes.js";
+import TaskIntegrationRoutes from "./TaskIntegrationRoutes.js";
+import SchedulerRoutes from "./SchedulerRoutes.js";
 import express from "express"
 import { Signin } from "../controller/UserController/Singin.js";
 import { login } from "../controller/UserController/Login.js";
@@ -11,8 +13,16 @@ import { UpdateTask } from "../controller/TaskController/UpdateTask.js";
 import { DeleteTask } from "../controller/TaskController/DeleteTask.js";
 import { completeTask } from "../controller/TaskController/status.js";
 import { GetTaskById } from "../controller/TaskController/Gettask.js";
+import {
+  getDeadlines,
+  updateDeadline
+} from "../controller/TaskController/deadlineRoutes.js";
 
-
+import {
+    requestPasswordReset,
+    verifyResetOTP,
+    resetPassword
+} from "../controller/UserController/PasswordResetController.js";
 
 export const router=express.Router();
 router.get('/check-auth', AuthMiddleware, (req, res) => {
@@ -31,3 +41,15 @@ router.patch('/update/:id',AuthMiddleware,UpdateTask);
 router.get('/update/:id',AuthMiddleware,GetTaskById);
 router.delete('/deletetask/:id',AuthMiddleware,DeleteTask);
 router.patch('/status/:id',AuthMiddleware,completeTask);
+router.get('/deadlines', AuthMiddleware, getDeadlines);
+
+router.patch('/deadlines/:id', AuthMiddleware, updateDeadline);
+// Zen routes
+router.use("/zen/availability", AvailabilityRoutes);
+router.use("/zen/tasks", TaskIntegrationRoutes);
+router.use("/zen/schedule", SchedulerRoutes);
+router.post("/forgot-password", requestPasswordReset);
+
+router.post("/verify-reset-otp", verifyResetOTP);
+
+router.post("/reset-password", resetPassword);
