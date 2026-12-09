@@ -1,65 +1,45 @@
 
-import { useEffect, useState } from 'react'
-import { Navigate, Route, Routes } from 'react-router-dom'
+import { useEffect, useState } from 'react';
+import {
+  Navigate,
+  Route,
+  Routes
+} from 'react-router-dom';
 
-import Sidebar from './components/layout/Sidebar.jsx'
-import Header from './components/layout/Header.jsx'
+import Sidebar from './components/layout/Sidebar.jsx';
+import Header from './components/layout/Header.jsx';
 
-import Dashboard from './pages/Dashboard.jsx'
-import Schedule from './pages/Schedule.jsx'
-import FocusSession from './pages/FocusSession.jsx'
-import Analytics from './pages/Analytics.jsx'
-import Preferences from './pages/Preferences.jsx'
+import Dashboard from './pages/Dashboard.jsx';
+import Schedule from './pages/Schedule.jsx';
+import FocusSession from './pages/FocusSession.jsx';
+import Analytics from './pages/Analytics.jsx';
+import Preferences from './pages/Preferences.jsx';
 
-import api from './services/api'
+import api from './services/api';
 
-function App() {
-  const [authStatus, setAuthStatus] = useState('checking')
+function LoadingScreen() {
+  return (
+    <div className="flex min-h-screen items-center justify-center bg-[#f8f7fc]">
+      <div className="text-center">
+        <div className="mx-auto h-10 w-10 animate-spin rounded-full border-4 border-violet-200 border-t-violet-600" />
 
-  useEffect(() => {
-    const checkAuthentication = async () => {
-      try {
-        const response = await api.get('/check-auth')
-
-        if (response.data?.isAuthenticated) {
-          setAuthStatus('authenticated')
-        } else {
-          setAuthStatus('unauthenticated')
-        }
-      } catch (error) {
-        console.error(
-          'Zen authentication check failed:',
-          error.response?.data || error.message
-        )
-
-        setAuthStatus('unauthenticated')
-      }
-    }
-
-    checkAuthentication()
-  }, [])
-
-  // Wait until authentication is verified
-  if (authStatus === 'checking') {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-[#f8f7fc]">
-        <div className="text-center">
-          <div className="mx-auto h-10 w-10 animate-spin rounded-full border-4 border-violet-200 border-t-violet-600" />
-
-          <p className="mt-4 font-medium text-violet-700">
-            Preparing your Zen space...
-          </p>
-        </div>
+        <p className="mt-4 font-medium text-violet-700">
+          Preparing your workspace...
+        </p>
       </div>
-    )
-  }
+    </div>
+  );
+}
 
-  // Redirect unauthenticated users to StudyTrack login
-  if (authStatus === 'unauthenticated') {
-    window.location.replace('http://localhost:5173/signin')
-    return null
-  }
+function RedirectToSignin() {
+  useEffect(() => {
+    window.location.replace('http://localhost:5173/signin');
+  }, []);
 
+  return null;
+}
+
+function UserLayout() {
   return (
     <div className="min-h-screen bg-[#f8f7fc] md:flex">
       <Sidebar />
@@ -79,7 +59,58 @@ function App() {
         </main>
       </div>
     </div>
-  )
+  );
 }
 
-export default App
+function App() {
+  const [authStatus, setAuthStatus] = useState('checking');
+
+  useEffect(() => {
+    let active = true;
+
+    const checkAuthentication = async () => {
+      try {
+        const response = await api.get('/check-auth');
+
+        if (active) {
+          setAuthStatus(
+            response.data?.isAuthenticated
+              ? 'authenticated'
+              : 'unauthenticated'
+          );
+        }
+      } catch (error) {
+        if (active) {
+          setAuthStatus('unauthenticated');
+        }
+      }
+    };
+
+    checkAuthentication();
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  if (authStatus === 'checking') {
+    return <LoadingScreen />;
+  }
+
+  return (
+    <Routes>
+      <Route
+        path="/*"
+        element={
+          authStatus === 'unauthenticated' ? (
+            <RedirectToSignin />
+          ) : (
+            <UserLayout />
+          )
+        }
+      />
+    </Routes>
+  );
+}
+
+export default App;

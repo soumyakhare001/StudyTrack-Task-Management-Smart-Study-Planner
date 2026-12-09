@@ -1,3 +1,4 @@
+
 import { useEffect, useMemo, useState } from 'react'
 import {
   ArrowUpRight,
@@ -9,13 +10,10 @@ import {
   Sparkles,
   Target,
   BookOpen,
-  RefreshCw,
-  Bell,
-  BellRing
+  RefreshCw
 } from 'lucide-react'
 
 import api from '../services/api'
-import { enableBrowserNotifications } from '../services/pushNotification'
 
 const API_URL = 'http://localhost:1000/api'
 
@@ -41,8 +39,6 @@ function Dashboard() {
   const [dailyGoal, setDailyGoal] = useState(6)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
-  const [notificationLoading, setNotificationLoading] = useState(false)
-  const [notificationMessage, setNotificationMessage] = useState('')
 
   const today = new Date()
   const todayKey = getLocalDateKey(today)
@@ -94,39 +90,40 @@ function Dashboard() {
     fetchDashboard()
   }, [])
 
-  // Enable browser notifications
-  const handleEnableNotifications = async () => {
-    try {
-      setNotificationLoading(true)
-      setNotificationMessage('')
-
-      await enableBrowserNotifications()
-
-      setNotificationMessage(
-        'Browser notifications enabled successfully!'
-      )
-    } catch (err) {
-      console.error('Browser notification setup failed:', err)
-
-      setNotificationMessage(
-        err.message || 'Unable to enable browser notifications.'
-      )
-    } finally {
-      setNotificationLoading(false)
-    }
-  }
-
   const stats = analytics?.stats || {}
 
-  const todayCompleted = useMemo(() => {
-    return sessions.filter(session =>
-      session.status === 'completed' &&
-      getLocalDateKey(session.startTime) === todayKey
-    )
+  // Actual study time is counted on the day the session
+  // was actually completed, not its scheduled date.
+  const todayStudiedSessions = useMemo(() => {
+    return sessions.filter(session => {
+      const actualDate =
+        session.endTime ||
+        session.actualStartTime ||
+        session.startTime
+
+      return (
+        Number(session.actualDuration) > 0 &&
+        getLocalDateKey(actualDate) === todayKey
+      )
+    })
   }, [sessions, todayKey])
 
-  const todayStudyMinutes = todayCompleted.reduce(
-    (total, session) => total + (session.actualDuration || 0),
+  // Count only fully completed sessions for this card.
+  const todayCompleted = useMemo(() => {
+    return sessions.filter(session => {
+      const actualDate =
+        session.endTime || session.startTime
+
+      return (
+        session.status === 'completed' &&
+        getLocalDateKey(actualDate) === todayKey
+      )
+    })
+  }, [sessions, todayKey])
+
+  const todayStudyMinutes = todayStudiedSessions.reduce(
+    (total, session) =>
+      total + (Number(session.actualDuration) || 0),
     0
   )
 
@@ -179,8 +176,6 @@ function Dashboard() {
 
   return (
     <div className="space-y-8">
-
-      {/* Dashboard Header */}
       <section className="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
         <div>
           <p className="mb-2 text-sm font-medium text-[#8055c7]">
@@ -198,7 +193,6 @@ function Dashboard() {
 
         <div className="flex items-center gap-2 text-sm text-gray-500">
           <CalendarDays size={18} className="text-[#8055c7]" />
-
           {today.toLocaleDateString('en-IN', {
             weekday: 'long',
             day: 'numeric',
@@ -207,11 +201,9 @@ function Dashboard() {
         </div>
       </section>
 
-      {/* Error */}
       {error && (
         <div className="flex items-center justify-between rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-600">
           <span>{error}</span>
-
           <button onClick={() => window.location.reload()}>
             <RefreshCw size={17} />
           </button>
@@ -220,18 +212,13 @@ function Dashboard() {
 
       {loading ? (
         <div className="rounded-2xl border border-[#eee8f7] bg-white p-12 text-center">
-          <RefreshCw
-            className="mx-auto animate-spin text-[#8055c7]"
-            size={28}
-          />
-
+          <RefreshCw className="mx-auto animate-spin text-[#8055c7]" size={28} />
           <p className="mt-3 text-sm text-gray-500">
             Loading your study overview...
           </p>
         </div>
       ) : (
         <>
-          {/* Statistics */}
           <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             {statCards.map(({ label, value, detail, icon: Icon }) => (
               <article
@@ -242,24 +229,20 @@ function Dashboard() {
                   <div className="rounded-xl bg-[#f2ebfc] p-3 text-[#8055c7]">
                     <Icon size={21} />
                   </div>
-
                   <ArrowUpRight size={18} className="text-gray-300" />
                 </div>
 
                 <p className="mt-5 text-sm text-gray-500">{label}</p>
-
                 <h2 className="mt-1 text-2xl font-bold text-[#302344]">
                   {value}
                 </h2>
-
                 <p className="mt-1 text-xs text-gray-400">{detail}</p>
               </article>
             ))}
           </section>
 
-          {/* Next Step and Upcoming Sessions */}
           <section className="grid gap-5 xl:grid-cols-[1.5fr_1fr]">
-            <article className="rounded-3xl bg-gradient-to-br from-[#7850b9] to-[#513581] p-6 text-white shadow-lg md:p-8">
+            <article className="h-fit self-start rounded-3xl bg-gradient-to-br from-[#7850b9] to-[#513581] p-6 text-white shadow-lg md:p-8">
               <div className="flex items-center gap-2 text-sm text-purple-100">
                 <Sparkles size={18} />
                 YOUR NEXT STEP
@@ -293,7 +276,6 @@ function Dashboard() {
                   <h2 className="font-bold text-[#302344]">
                     Upcoming sessions
                   </h2>
-
                   <p className="text-xs text-gray-500">
                     Your next study sessions
                   </p>
@@ -329,15 +311,12 @@ function Dashboard() {
               ) : (
                 <div className="mt-8 rounded-2xl border border-dashed border-[#ded2ef] p-6 text-center">
                   <Clock3 className="mx-auto text-[#a58acb]" size={28} />
-
                   <p className="mt-3 font-medium text-gray-700">
                     No upcoming sessions
                   </p>
-
                   <p className="mt-2 text-sm leading-6 text-gray-500">
                     Generate your weekly schedule to see your study plan here.
                   </p>
-
                   <a
                     href="/schedule"
                     className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-[#8055c7] hover:underline"
@@ -349,7 +328,6 @@ function Dashboard() {
             </article>
           </section>
 
-          {/* Weekly Activity and Subject Analysis */}
           <section className="grid gap-5 lg:grid-cols-2">
             <article className="rounded-2xl border border-[#eee8f7] bg-white p-6">
               <div className="flex items-center justify-between">
@@ -357,12 +335,10 @@ function Dashboard() {
                   <h2 className="font-bold text-[#302344]">
                     Weekly study activity
                   </h2>
-
                   <p className="mt-1 text-xs text-gray-500">
                     Actual focused minutes per day
                   </p>
                 </div>
-
                 <CalendarDays className="text-[#8055c7]" size={21} />
               </div>
 
@@ -408,12 +384,10 @@ function Dashboard() {
                   <h2 className="font-bold text-[#302344]">
                     Subject-wise study time
                   </h2>
-
                   <p className="mt-1 text-xs text-gray-500">
                     Time spent on each subject
                   </p>
                 </div>
-
                 <BookOpen className="text-[#8055c7]" size={21} />
               </div>
 
@@ -431,7 +405,6 @@ function Dashboard() {
                           <span className="font-medium text-[#302344]">
                             {item.subject || 'Uncategorized'}
                           </span>
-
                           <span className="text-gray-500">
                             {formatMinutes(item.minutes)}
                           </span>
@@ -457,11 +430,9 @@ function Dashboard() {
             </article>
           </section>
 
-          {/* Overall Statistics */}
           <section className="grid gap-4 sm:grid-cols-3">
             <article className="rounded-2xl border border-[#eee8f7] bg-white p-5">
               <p className="text-sm text-gray-500">Overall completion rate</p>
-
               <h2 className="mt-2 text-2xl font-bold text-[#302344]">
                 {stats.completionRate || 0}%
               </h2>
@@ -469,7 +440,6 @@ function Dashboard() {
 
             <article className="rounded-2xl border border-[#eee8f7] bg-white p-5">
               <p className="text-sm text-gray-500">Total planned time</p>
-
               <h2 className="mt-2 text-2xl font-bold text-[#302344]">
                 {formatMinutes(stats.plannedMinutes)}
               </h2>
@@ -477,7 +447,6 @@ function Dashboard() {
 
             <article className="rounded-2xl border border-[#eee8f7] bg-white p-5">
               <p className="text-sm text-gray-500">Actual focused time</p>
-
               <h2 className="mt-2 text-2xl font-bold text-[#302344]">
                 {formatMinutes(stats.actualMinutes)}
               </h2>
@@ -486,58 +455,10 @@ function Dashboard() {
         </>
       )}
 
-      {/* Study Notification Settings */}
-      <section className="rounded-2xl border border-[#eee8f7] bg-white p-6">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-start gap-3">
-            <div className="rounded-xl bg-[#f2ebfc] p-3 text-[#8055c7]">
-              <Bell size={22} />
-            </div>
-
-            <div>
-              <h2 className="font-bold text-[#302344]">
-                Study notifications
-              </h2>
-
-              <p className="mt-1 max-w-xl text-sm leading-6 text-gray-500">
-                Enable browser notifications to receive Zen study reminders
-                and session updates, even when this tab is in the background.
-              </p>
-            </div>
-          </div>
-
-          <button
-            type="button"
-            onClick={handleEnableNotifications}
-            disabled={notificationLoading}
-            className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-[#7850b9] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#68449f] disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            {notificationLoading ? (
-              <RefreshCw size={17} className="animate-spin" />
-            ) : (
-              <BellRing size={17} />
-            )}
-
-            {notificationLoading ? 'Enabling...' : 'Enable notifications'}
-          </button>
-        </div>
-
-        {notificationMessage && (
-          <p
-            role="status"
-            className="mt-4 rounded-xl bg-[#f8f5fc] px-4 py-3 text-sm text-[#68449f]"
-          >
-            {notificationMessage}
-          </p>
-        )}
-      </section>
-
-      {/* Study Philosophy */}
       <section className="rounded-2xl border border-[#eee8f7] bg-white p-5">
         <h2 className="font-bold text-[#302344]">
           Your study philosophy
         </h2>
-
         <p className="mt-2 text-sm leading-6 text-gray-500">
           Plan with intention. Focus on one thing. Track your real progress.
           Adjust when life changes.

@@ -1,7 +1,6 @@
 
 import mongoose from "mongoose";
 import Session from "../../models/Session.js";
-import { createNotification } from "../../services/NotificationService.js";
 
 // Convert elapsed active time into minutes.
 const getUpdatedDuration = (session, now) => {
@@ -36,53 +35,6 @@ const getUpdatedDuration = (session, now) => {
     remainingDuration:
       Math.round(remainingDuration * 100) / 100,
   };
-};
-
-// Notification failure must not undo a successful session action.
-const notifySessionEvent = async ({
-  userId,
-  session,
-  event,
-}) => {
-  try {
-    const notificationDetails = {
-      started: {
-        type: "session-start",
-        title: "Study session started",
-        message: `Your study session "${session.title}" has started. Stay focused!`,
-      },
-      completed: {
-        type: "session-completed",
-        title: "Study session completed",
-        message: `You finished your study session "${session.title}". Great work!`,
-      },
-      interrupted: {
-        type: "session-interrupted",
-        title: "Study session interrupted",
-        message: `Your study session "${session.title}" was interrupted.`,
-      },
-    };
-
-    const details = notificationDetails[event];
-
-    if (!details) return;
-
-    await createNotification({
-      userId,
-      eventKey: `session:${session._id}:${event}`,
-      type: details.type,
-      title: details.title,
-      message: details.message,
-      priority: "normal",
-      relatedSessionId: session._id,
-      actionUrl: `/zen/sessions/${session._id}`,
-    });
-  } catch (error) {
-    console.error(
-      `Session ${event} notification error:`,
-      error.message
-    );
-  }
 };
 
 // Get a session belonging to the authenticated user.
@@ -124,16 +76,7 @@ export const startSession = async (req, res) => {
     session.lastResumedAt = now;
     session.pausedAt = null;
 
-    // Preserve the planned endTime.
-    // Actual completion time will be handled separately.
-
     await session.save();
-
-    await notifySessionEvent({
-      userId: req.userId,
-      session,
-      event: "started",
-    });
 
     return res.status(200).json({
       message: "Study session started successfully",
@@ -267,18 +210,11 @@ export const completeSession = async (req, res) => {
         ? "completed"
         : "partially-completed";
 
-    // Actual completion time.
     session.endTime = now;
     session.lastResumedAt = null;
     session.pausedAt = null;
 
     await session.save();
-
-    await notifySessionEvent({
-      userId: req.userId,
-      session,
-      event: "completed",
-    });
 
     return res.status(200).json({
       message:
@@ -330,12 +266,6 @@ export const interruptSession = async (req, res) => {
     session.interruptionCount += 1;
 
     await session.save();
-
-    await notifySessionEvent({
-      userId: req.userId,
-      session,
-      event: "interrupted",
-    });
 
     return res.status(200).json({
       message: "Study session interrupted successfully",

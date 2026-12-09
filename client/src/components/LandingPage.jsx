@@ -7,6 +7,7 @@ import {
   Target,
   Clock3,
   CheckCircle2,
+  ShieldCheck,
 } from "lucide-react";
 
 export default function LandingPage() {
@@ -28,17 +29,25 @@ export default function LandingPage() {
           </span>
         </Link>
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2 sm:gap-3">
+          <Link
+            to="/admin/login"
+            className="flex items-center gap-2 rounded-xl border border-violet-200 bg-white/70 px-3 py-3 text-sm font-semibold text-violet-700 transition hover:border-violet-400 hover:bg-violet-50 sm:px-4"
+          >
+            <ShieldCheck size={17} />
+            Admin
+          </Link>
+
           <Link
             to="/login"
-            className="rounded-xl px-5 py-3 font-semibold text-[#40365f] transition hover:bg-violet-100/70"
+            className="rounded-xl px-4 py-3 text-sm font-semibold text-[#40365f] transition hover:bg-violet-100/70 sm:px-5"
           >
             Login
           </Link>
 
           <Link
             to="/signin"
-            className="group flex items-center gap-2 rounded-xl bg-violet-600 px-5 py-3 font-semibold text-white shadow-lg shadow-violet-200 transition duration-300 hover:-translate-y-0.5 hover:bg-violet-700 hover:shadow-xl"
+            className="group flex items-center gap-2 rounded-xl bg-violet-600 px-4 py-3 text-sm font-semibold text-white shadow-lg shadow-violet-200 transition duration-300 hover:-translate-y-0.5 hover:bg-violet-700 hover:shadow-xl sm:px-5"
           >
             Sign Up
             <ArrowRight

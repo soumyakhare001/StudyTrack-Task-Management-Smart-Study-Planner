@@ -1,7 +1,7 @@
 
 import Session from "../../models/Session.js";
 
-// GET /api/zen/analytics?period=week
+// GET /api/zen/schedule/analytics?period=week
 export const getAnalytics = async (req, res) => {
   try {
     const { period = "week" } = req.query;
@@ -10,15 +10,22 @@ export const getAnalytics = async (req, res) => {
     let startDate = null;
 
     if (period === "week") {
+      // Current calendar week: Monday to Sunday
       startDate = new Date(now);
-      startDate.setDate(now.getDate() - 6);
+      const day = startDate.getDay();
+
+      startDate.setDate(
+        startDate.getDate() - (day === 0 ? 6 : day - 1)
+      );
       startDate.setHours(0, 0, 0, 0);
+
     } else if (period === "month") {
       startDate = new Date(
         now.getFullYear(),
         now.getMonth(),
         1
       );
+
     } else if (period !== "all") {
       return res.status(400).json({
         success: false,
@@ -30,12 +37,13 @@ export const getAnalytics = async (req, res) => {
       ? { $gte: startDate, $lte: now }
       : { $lte: now };
 
-    // Fetch sessions using both planned and actual dates.
+    // Fetch sessions using scheduled OR actual dates.
     const sessions = await Session.find({
       userId: req.userId,
 
       $or: [
         { startTime: dateFilter },
+        { actualStartTime: dateFilter },
         { endTime: dateFilter },
       ],
 
@@ -55,47 +63,43 @@ export const getAnalytics = async (req, res) => {
       .sort({ startTime: -1 })
       .lean();
 
-    // Separate sessions by status.
     const completedSessions = sessions.filter(
       (session) => session.status === "completed"
     );
 
     const partiallyCompletedSessions = sessions.filter(
-      (session) =>
-        session.status === "partially-completed"
+      (session) => session.status === "partially-completed"
     );
 
     const studiedSessions = sessions.filter(
       (session) => Number(session.actualDuration) > 0
     );
 
-    // Total actual study time.
+    // Total actual study time
     const totalActualMinutes = studiedSessions.reduce(
       (total, session) =>
         total + (Number(session.actualDuration) || 0),
       0
     );
 
-    // Total planned study time.
+    // Total planned study time
     const totalPlannedMinutes = sessions.reduce(
       (total, session) =>
         total + (Number(session.plannedDuration) || 0),
       0
     );
 
-    const completedPlannedMinutes =
-      completedSessions.reduce(
-        (total, session) =>
-          total + (Number(session.plannedDuration) || 0),
-        0
-      );
+    const completedPlannedMinutes = completedSessions.reduce(
+      (total, session) =>
+        total + (Number(session.plannedDuration) || 0),
+      0
+    );
 
-    const totalRemainingMinutes =
-      partiallyCompletedSessions.reduce(
-        (total, session) =>
-          total + (Number(session.remainingDuration) || 0),
-        0
-      );
+    const totalRemainingMinutes = partiallyCompletedSessions.reduce(
+      (total, session) =>
+        total + (Number(session.remainingDuration) || 0),
+      0
+    );
 
     const partiallyCompletedPlannedMinutes =
       partiallyCompletedSessions.reduce(
@@ -110,9 +114,11 @@ export const getAnalytics = async (req, res) => {
         )
       : 0;
 
-    // Generate date keys.
+    // Local date key
     const getDateKey = (date) => {
       const d = new Date(date);
+
+      if (Number.isNaN(d.getTime())) return "";
 
       return [
         d.getFullYear(),
@@ -121,21 +127,25 @@ export const getAnalytics = async (req, res) => {
       ].join("-");
     };
 
-    // Daily activity based on actual study date.
+    // Actual activity date, not scheduled date
     const dailyActivity = {};
 
     studiedSessions.forEach((session) => {
       const activityDate =
-        session.endTime || session.startTime;
+        session.endTime ||
+        session.actualStartTime ||
+        session.startTime;
 
       const key = getDateKey(activityDate);
+
+      if (!key) return;
 
       dailyActivity[key] =
         (dailyActivity[key] || 0) +
         (Number(session.actualDuration) || 0);
     });
 
-    // Weekly activity: Monday to Sunday.
+    // Weekly activity: Monday to Sunday
     const weeklyActivity = [];
 
     const today = new Date();
@@ -160,7 +170,6 @@ export const getAnalytics = async (req, res) => {
 
     for (let i = 0; i < 7; i++) {
       const date = new Date(monday);
-
       date.setDate(monday.getDate() + i);
 
       const key = getDateKey(date);
@@ -172,7 +181,7 @@ export const getAnalytics = async (req, res) => {
       });
     }
 
-    // Calculate study streak.
+    // Study streak based on actual study dates
     const studyDates = new Set(
       Object.keys(dailyActivity)
     );
@@ -182,7 +191,6 @@ export const getAnalytics = async (req, res) => {
     const streakDate = new Date();
     streakDate.setHours(0, 0, 0, 0);
 
-    // If user hasn't studied today, check from yesterday.
     if (!studyDates.has(getDateKey(streakDate))) {
       streakDate.setDate(streakDate.getDate() - 1);
     }
@@ -190,12 +198,10 @@ export const getAnalytics = async (req, res) => {
     while (studyDates.has(getDateKey(streakDate))) {
       streak++;
 
-      streakDate.setDate(
-        streakDate.getDate() - 1
-      );
+      streakDate.setDate(streakDate.getDate() - 1);
     }
 
-    // Subject analysis.
+    // Subject analysis
     const subjectMap = {};
 
     studiedSessions.forEach((session) => {
@@ -207,14 +213,14 @@ export const getAnalytics = async (req, res) => {
         (Number(session.actualDuration) || 0);
     });
 
-    const subjectAnalysis = Object.entries(
-      subjectMap
-    ).map(([subject, minutes]) => ({
-      subject,
-      minutes,
-    }));
+    const subjectAnalysis = Object.entries(subjectMap).map(
+      ([subject, minutes]) => ({
+        subject,
+        minutes,
+      })
+    );
 
-    // Study history with linked task names.
+    // Study history
     const history = sessions.map((session) => {
       const task = session.taskId;
 
@@ -228,18 +234,16 @@ export const getAnalytics = async (req, res) => {
 
         title:
           session.sessionType === "task"
-            ? taskTitle ||
-              session.title ||
-              "Study Session"
+            ? taskTitle || session.title || "Study Session"
             : session.title || "Study Session",
 
-        subject:
-          session.subject || "General study",
+        subject: session.subject || "General study",
 
         sessionType: session.sessionType,
         taskId: task?._id || task || null,
 
         status: session.status,
+
         startTime: session.startTime,
         actualStartTime: session.actualStartTime,
         endTime: session.endTime,
@@ -249,8 +253,7 @@ export const getAnalytics = async (req, res) => {
         completedDuration: session.completedDuration || 0,
         remainingDuration: session.remainingDuration || 0,
 
-        interruptionCount:
-          session.interruptionCount || 0,
+        interruptionCount: session.interruptionCount || 0,
       };
     });
 
@@ -282,6 +285,7 @@ export const getAnalytics = async (req, res) => {
       subjectAnalysis,
       history,
     });
+
   } catch (error) {
     console.error("Analytics Error:", error);
 

@@ -3,15 +3,24 @@ import { useCallback, useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
 import axios from "axios";
 import { serverurl } from "../App";
-import {
-  FiBookOpen,
-  FiZap,
-  FiCalendar,
-  FiPlus,
-  FiLogOut,
-  FiTrash2
-} from "react-icons/fi";
+
+import { FiBookOpen } from "react-icons/fi";
 import { FaCheck } from "react-icons/fa";
+
+import {
+  Zap,
+  CalendarDays,
+  Plus,
+  ListTodo,
+  Settings,
+  X,
+  Mail,
+  KeyRound,
+  LogOut,
+  Trash2,
+  ChevronRight,
+  ArrowLeft
+} from "lucide-react";
 
 function Home() {
   const navigate = useNavigate();
@@ -20,9 +29,30 @@ function Home() {
   const [tasks, setTasks] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+
   const [accountMessage, setAccountMessage] = useState("");
   const [accountLoading, setAccountLoading] = useState(false);
 
+  // Settings states
+  const [showSettings, setShowSettings] = useState(false);
+  const [activeSetting, setActiveSetting] = useState("");
+
+  // Email change states
+  const [emailPassword, setEmailPassword] = useState("");
+  const [newEmail, setNewEmail] = useState("");
+
+  // Password visibility states
+  const [showEmailPassword, setShowEmailPassword] = useState(false);
+  const [showCurrentPassword, setShowCurrentPassword] = useState(false);
+  const [showNewPassword, setShowNewPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+
+  // Password change states
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+
+  // Fetch tasks
   const getTasks = useCallback(async () => {
     setLoading(true);
 
@@ -39,6 +69,7 @@ function Home() {
         setTasks([]);
         setError("Unexpected task data received from server.");
       }
+
     } catch (err) {
       console.error(
         "Fetch tasks failed:",
@@ -51,6 +82,7 @@ function Home() {
       }
 
       setError("Unable to load tasks. Please try again.");
+
     } finally {
       setLoading(false);
     }
@@ -62,10 +94,12 @@ function Home() {
     }
   }, [location.pathname, getTasks]);
 
+  // Open Zen
   const openZen = () => {
     window.location.href = "http://localhost:5174";
   };
 
+  // Logout
   const handleLogout = async () => {
     try {
       setAccountLoading(true);
@@ -78,16 +112,19 @@ function Home() {
       );
 
       navigate("/", { replace: true });
+
     } catch (err) {
       setAccountMessage(
         err.response?.data?.message ||
         "Logout failed. Please try again."
       );
+
     } finally {
       setAccountLoading(false);
     }
   };
 
+  // Delete Account
   const handleDeleteAccount = async () => {
     const confirmed = window.confirm(
       "Are you sure you want to permanently delete your account and all your tasks?"
@@ -120,22 +157,135 @@ function Home() {
       });
 
       navigate("/signin", { replace: true });
+
     } catch (err) {
       setAccountMessage(
         err.response?.data?.message ||
         "Account deletion failed. Please try again."
       );
+
     } finally {
       setAccountLoading(false);
     }
   };
 
+  // CHANGE EMAIL - PASSWORD VERIFICATION
+  const handleChangeEmail = async () => {
+    if (!emailPassword || !newEmail.trim()) {
+      setAccountMessage("Please fill in all email change fields.");
+      return;
+    }
+
+    try {
+      setAccountLoading(true);
+      setAccountMessage("");
+
+      const response = await axios.post(
+        `${serverurl}/api/change-email`,
+        {
+          currentPassword: emailPassword,
+          newEmail: newEmail.trim()
+        },
+        { withCredentials: true }
+      );
+
+      setEmailPassword("");
+      setNewEmail("");
+      setShowEmailPassword(false);
+
+      setAccountMessage(
+        response.data?.message ||
+        "Email changed successfully."
+      );
+
+    } catch (err) {
+      setAccountMessage(
+        err.response?.data?.message ||
+        "Unable to change email. Please try again."
+      );
+
+    } finally {
+      setAccountLoading(false);
+    }
+  };
+
+  // Change account password
+  const handleChangePassword = async () => {
+    if (!currentPassword || !newPassword || !confirmPassword) {
+      setAccountMessage("Please fill in all password fields.");
+      return;
+    }
+
+    if (newPassword !== confirmPassword) {
+      setAccountMessage("New password and confirm password do not match.");
+      return;
+    }
+
+    if (newPassword.length < 8 || newPassword.length > 128) {
+      setAccountMessage("Password must contain 8 to 128 characters.");
+      return;
+    }
+
+    try {
+      setAccountLoading(true);
+      setAccountMessage("");
+
+      const response = await axios.patch(
+        `${serverurl}/api/change-password`,
+        { currentPassword, newPassword, confirmPassword },
+        { withCredentials: true }
+      );
+
+      setCurrentPassword("");
+      setNewPassword("");
+      setConfirmPassword("");
+
+      setShowCurrentPassword(false);
+      setShowNewPassword(false);
+      setShowConfirmPassword(false);
+
+      setAccountMessage(
+        response.data?.message ||
+        "Password changed successfully."
+      );
+
+      try {
+        await axios.post(
+          `${serverurl}/api/logout`,
+          {},
+          { withCredentials: true }
+        );
+      } catch (logoutError) {
+        console.error(
+          "Logout after password change failed:",
+          logoutError
+        );
+      }
+
+      navigate("/signin", { replace: true });
+
+    } catch (err) {
+      setAccountMessage(
+        err.response?.data?.message ||
+        "Unable to change password. Please try again."
+      );
+
+    } finally {
+      setAccountLoading(false);
+    }
+  };
+
+  // Task calculations
   const isCompleted = (task) =>
     String(task.status ?? "").trim().toLowerCase() === "completed";
 
   const totalTasks = tasks.length;
+
   const completedTasks = tasks.filter(isCompleted).length;
-  const pendingTasks = tasks.filter((task) => !isCompleted(task)).length;
+
+  const pendingTasks = tasks.filter(
+    (task) => !isCompleted(task)
+  ).length;
 
   const priorityTasks = tasks
     .filter(
@@ -155,6 +305,7 @@ function Home() {
     })
     .slice(0, 5);
 
+  // Summary cards
   const summaryCards = [
     {
       title: "Total Tasks",
@@ -176,12 +327,49 @@ function Home() {
     }
   ];
 
+  // Close settings
+  const closeSettings = () => {
+    setShowSettings(false);
+    setActiveSetting("");
+    setAccountMessage("");
+
+    setEmailPassword("");
+    setNewEmail("");
+
+    setCurrentPassword("");
+    setNewPassword("");
+    setConfirmPassword("");
+
+    setShowEmailPassword(false);
+    setShowCurrentPassword(false);
+    setShowNewPassword(false);
+    setShowConfirmPassword(false);
+  };
+
+  // Settings options
+  const settingOptions = [
+    {
+      id: "email",
+      title: "Change Email",
+      description: "Update your registered email",
+      icon: Mail
+    },
+    {
+      id: "password",
+      title: "Change Password",
+      description: "Update your account password",
+      icon: KeyRound
+    }
+  ];
+
   return (
     <main className="min-h-screen bg-[#faf9ff] px-4 py-7 text-[#292443] sm:px-8 sm:py-10">
+
       <div className="mx-auto max-w-6xl">
 
         {/* Header */}
         <header className="mb-9 flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
+
           <div>
             <p className="mb-2 text-xs font-bold tracking-[2px] text-violet-500">
               YOUR PERSONAL STUDY SPACE
@@ -197,62 +385,63 @@ function Home() {
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          {/* Header Icon Actions */}
+          <div className="flex items-center gap-3">
 
             <button
               onClick={openZen}
               title="Open Zen"
-              className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-violet-600 to-purple-500 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
+              aria-label="Open Zen"
+              className="grid h-12 w-12 place-items-center rounded-xl bg-gradient-to-r from-violet-600 to-purple-500 text-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
             >
-              <FiZap size={17} />
-              Open Zen
+              <Zap size={21} />
             </button>
 
             <button
               onClick={() => navigate("/deadlines")}
               title="Deadline Manager"
-              className="inline-flex items-center gap-2 rounded-xl border border-violet-200 bg-white px-3.5 py-2.5 text-sm font-medium text-violet-700 transition hover:bg-violet-50"
+              aria-label="Deadline Manager"
+              className="grid h-12 w-12 place-items-center rounded-xl border border-violet-200 bg-white text-violet-700 transition hover:bg-violet-50"
             >
-              <FiCalendar size={17} />
-              Deadline
+              <CalendarDays size={21} />
             </button>
 
             <button
               onClick={() => navigate("/addTask")}
-              title="Add a new task"
-              className="inline-flex items-center gap-2 rounded-xl border border-violet-200 bg-white px-3.5 py-2.5 text-sm font-medium text-violet-700 transition hover:bg-violet-50"
+              title="Add Task"
+              aria-label="Add Task"
+              className="grid h-12 w-12 place-items-center rounded-xl border border-violet-200 bg-white text-violet-700 transition hover:bg-violet-50"
             >
-              <FiPlus size={18} />
-              Add Task
+              <Plus size={23} />
             </button>
 
             <button
-              onClick={handleLogout}
-              disabled={accountLoading}
-              title="Logout"
-              className="inline-flex items-center gap-2 rounded-xl border border-gray-200 bg-white px-3.5 py-2.5 text-sm font-medium text-gray-600 transition hover:bg-gray-50 disabled:opacity-50"
+              onClick={() => navigate("/show")}
+              title="View All Tasks"
+              aria-label="View All Tasks"
+              className="grid h-12 w-12 place-items-center rounded-xl border border-violet-200 bg-white text-violet-700 transition hover:bg-violet-50"
             >
-              <FiLogOut size={17} />
-              {accountLoading ? "Please wait..." : "Logout"}
+              <ListTodo size={21} />
             </button>
 
             <button
-              onClick={handleDeleteAccount}
-              disabled={accountLoading}
-              title="Delete Account"
-              className="inline-flex items-center gap-2 rounded-xl border border-red-200 bg-white px-3.5 py-2.5 text-sm font-medium text-red-600 transition hover:bg-red-50 disabled:opacity-50"
+              onClick={() => setShowSettings(true)}
+              title="Settings"
+              aria-label="Settings"
+              className="grid h-12 w-12 place-items-center rounded-xl border border-gray-200 bg-white text-gray-600 transition hover:border-violet-300 hover:bg-violet-50 hover:text-violet-700"
             >
-              <FiTrash2 size={17} />
-              Delete
+              <Settings size={21} />
             </button>
 
           </div>
         </header>
 
+        {/* Account Messages */}
         {accountMessage && (
           <p
             role="alert"
-            className="mb-5 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-600"
+            aria-live="polite"
+            className="mb-5 rounded-xl border border-violet-200 bg-violet-50 p-3 text-sm text-violet-700"
           >
             {accountMessage}
           </p>
@@ -260,6 +449,7 @@ function Home() {
 
         {/* Summary Cards */}
         <section className="mb-9 grid grid-cols-1 gap-4 sm:grid-cols-3">
+
           {summaryCards.map((card) => (
             <article
               key={card.title}
@@ -271,15 +461,23 @@ function Home() {
                 {card.icon}
               </div>
 
-              <p className="text-sm text-gray-500">{card.title}</p>
-              <h2 className="mt-1 text-3xl font-bold">{card.count}</h2>
+              <p className="text-sm text-gray-500">
+                {card.title}
+              </p>
+
+              <h2 className="mt-1 text-3xl font-bold">
+                {card.count}
+              </h2>
             </article>
           ))}
+
         </section>
 
         {/* Focus List */}
         <section className="rounded-2xl border border-violet-100 bg-white p-5 shadow-sm sm:p-7">
+
           <div className="mb-6 flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+
             <div>
               <h2 className="text-xl font-bold sm:text-2xl">
                 Your Focus List{" "}
@@ -297,6 +495,7 @@ function Home() {
             >
               View All Tasks →
             </button>
+
           </div>
 
           {loading ? (
@@ -305,7 +504,10 @@ function Home() {
             </p>
           ) : error ? (
             <div className="py-8 text-center">
-              <p className="text-red-500">{error}</p>
+
+              <p className="text-red-500">
+                {error}
+              </p>
 
               <button
                 onClick={getTasks}
@@ -313,9 +515,11 @@ function Home() {
               >
                 Try Again
               </button>
+
             </div>
           ) : priorityTasks.length === 0 ? (
             <div className="py-10 text-center">
+
               <p className="text-4xl">🌷</p>
 
               <h3 className="mt-3 font-semibold">
@@ -325,9 +529,11 @@ function Home() {
               <p className="mt-2 text-sm text-gray-500">
                 Your focus list will show your next priorities here.
               </p>
+
             </div>
           ) : (
             <div>
+
               {priorityTasks.map((task) => {
                 const isHigh =
                   String(task.periority).trim().toLowerCase() === "high";
@@ -337,6 +543,7 @@ function Home() {
                     key={task._id}
                     className="flex items-center gap-3 border-b border-gray-100 px-1 py-5 sm:gap-4"
                   >
+
                     <span
                       className={`h-3 w-3 shrink-0 rounded-full ${
                         isHigh ? "bg-rose-400" : "bg-amber-400"
@@ -365,9 +572,11 @@ function Home() {
                     >
                       {task.periority}
                     </span>
+
                   </div>
                 );
               })}
+
             </div>
           )}
 
@@ -377,13 +586,362 @@ function Home() {
           >
             View All Tasks →
           </button>
+
         </section>
 
+        {/* Footer */}
         <footer className="py-7 text-center text-xs text-gray-400">
           Made for your little wins{" "}
           <span className="text-violet-400">♡</span>
         </footer>
+
       </div>
+
+      {/* Settings Modal */}
+      {showSettings && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4 py-6"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) {
+              closeSettings();
+            }
+          }}
+        >
+
+          <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white shadow-2xl">
+
+            {/* Modal Header */}
+            <div className="flex items-center justify-between border-b border-gray-100 px-6 py-5">
+
+              <div className="flex items-center gap-3">
+
+                {activeSetting && (
+                  <button
+                    onClick={() => {
+                      setActiveSetting("");
+                      setAccountMessage("");
+                    }}
+                    className="rounded-lg p-2 text-gray-500 hover:bg-gray-100"
+                    aria-label="Back to settings"
+                  >
+                    <ArrowLeft size={19} />
+                  </button>
+                )}
+
+                <div>
+                  <h2 className="text-xl font-bold text-[#292443]">
+                    {activeSetting
+                      ? settingOptions.find(
+                          (item) => item.id === activeSetting
+                        )?.title
+                      : "Account Settings"}
+                  </h2>
+
+                  <p className="mt-1 text-sm text-gray-500">
+                    {activeSetting
+                      ? "Manage your account details"
+                      : "Manage your account and security"}
+                  </p>
+                </div>
+
+              </div>
+
+              <button
+                onClick={closeSettings}
+                className="rounded-lg p-2 text-gray-500 transition hover:bg-gray-100"
+                aria-label="Close settings"
+              >
+                <X size={21} />
+              </button>
+
+            </div>
+
+            {/* Settings Menu */}
+            {!activeSetting ? (
+              <div className="space-y-3 p-6">
+
+                {settingOptions.map((option) => {
+                  const Icon = option.icon;
+
+                  return (
+                    <button
+                      key={option.id}
+                      onClick={() => {
+                        setActiveSetting(option.id);
+                        setAccountMessage("");
+                      }}
+                      className="flex w-full items-center gap-4 rounded-xl border border-gray-100 p-4 text-left transition hover:border-violet-200 hover:bg-violet-50"
+                    >
+
+                      <div className="rounded-xl bg-violet-100 p-3 text-violet-700">
+                        <Icon size={21} />
+                      </div>
+
+                      <div className="flex-1">
+                        <p className="font-semibold text-gray-800">
+                          {option.title}
+                        </p>
+
+                        <p className="text-xs text-gray-500">
+                          {option.description}
+                        </p>
+                      </div>
+
+                      <ChevronRight
+                        size={19}
+                        className="text-gray-400"
+                      />
+
+                    </button>
+                  );
+                })}
+
+                <div className="my-4 border-t border-gray-100" />
+
+                {/* Logout */}
+                <button
+                  onClick={handleLogout}
+                  disabled={accountLoading}
+                  className="flex w-full items-center gap-4 rounded-xl border border-gray-100 p-4 text-left text-gray-700 transition hover:bg-gray-50 disabled:opacity-50"
+                >
+                  <div className="rounded-xl bg-gray-100 p-3">
+                    <LogOut size={21} />
+                  </div>
+
+                  <div className="flex-1">
+                    <p className="font-semibold">
+                      {accountLoading ? "Please wait..." : "Logout"}
+                    </p>
+
+                    <p className="text-xs text-gray-500">
+                      Sign out from your account
+                    </p>
+                  </div>
+                </button>
+
+                {/* Delete Account */}
+                <button
+                  onClick={handleDeleteAccount}
+                  disabled={accountLoading}
+                  className="flex w-full items-center gap-4 rounded-xl border border-red-100 p-4 text-left text-red-600 transition hover:bg-red-50 disabled:opacity-50"
+                >
+                  <div className="rounded-xl bg-red-50 p-3">
+                    <Trash2 size={21} />
+                  </div>
+
+                  <div className="flex-1">
+                    <p className="font-semibold">
+                      Delete Account
+                    </p>
+
+                    <p className="text-xs text-red-400">
+                      Permanently delete your account and tasks
+                    </p>
+                  </div>
+                </button>
+
+              </div>
+
+            ) : (
+
+              /* Individual Settings Screens */
+              <div className="space-y-5 p-6">
+
+                {/* CHANGE EMAIL */}
+                {activeSetting === "email" && (
+                  <div className="space-y-4">
+
+                    <div className="rounded-xl bg-violet-50 p-3 text-sm text-violet-700">
+                      Verify your current password before changing your registered email.
+                    </div>
+
+                    <div>
+                      <label className="mb-2 block text-sm font-medium text-gray-700">
+                        Current Password
+                      </label>
+
+                      <div className="relative">
+                        <input
+                          type={showEmailPassword ? "text" : "password"}
+                          value={emailPassword}
+                          onChange={(e) => setEmailPassword(e.target.value)}
+                          placeholder="Enter your current password"
+                          autoComplete="current-password"
+                          disabled={accountLoading}
+                          className="w-full rounded-xl border border-gray-200 px-4 py-3 pr-16 text-sm outline-none focus:border-violet-400 focus:ring-2 focus:ring-violet-100 disabled:bg-gray-100"
+                        />
+
+                        <button
+                          type="button"
+                          onClick={() => setShowEmailPassword(!showEmailPassword)}
+                          disabled={accountLoading}
+                          className="absolute right-4 top-1/2 -translate-y-1/2 text-sm font-semibold text-violet-600 hover:text-violet-800 disabled:opacity-50"
+                        >
+                          {showEmailPassword ? "Hide" : "Show"}
+                        </button>
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="mb-2 block text-sm font-medium text-gray-700">
+                        New Email Address
+                      </label>
+
+                      <input
+                        type="email"
+                        value={newEmail}
+                        onChange={(e) => setNewEmail(e.target.value)}
+                        placeholder="Enter your new email"
+                        autoComplete="email"
+                        disabled={accountLoading}
+                        className="w-full rounded-xl border border-gray-200 px-4 py-3 text-sm outline-none focus:border-violet-400 focus:ring-2 focus:ring-violet-100 disabled:bg-gray-100"
+                      />
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={handleChangeEmail}
+                      disabled={
+                        accountLoading ||
+                        !emailPassword ||
+                        !newEmail.trim()
+                      }
+                      className="w-full rounded-xl bg-violet-600 px-4 py-3 text-sm font-semibold text-white transition hover:bg-violet-700 disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      {accountLoading
+                        ? "Updating Email..."
+                        : "Change Email"}
+                    </button>
+
+                    <p className="text-xs text-gray-500">
+                      Your current password will be verified before your new email is saved.
+                    </p>
+
+                  </div>
+                )}
+
+                {/* CHANGE PASSWORD */}
+                {activeSetting === "password" && (
+                  <div className="space-y-4">
+
+                    {/* Current Password */}
+                    <div>
+                      <label className="mb-2 block text-sm font-medium text-gray-700">
+                        Current Password
+                      </label>
+
+                      <div className="relative">
+                        <input
+                          type={showCurrentPassword ? "text" : "password"}
+                          value={currentPassword}
+                          onChange={(e) => setCurrentPassword(e.target.value)}
+                          placeholder="Enter current password"
+                          autoComplete="current-password"
+                          disabled={accountLoading}
+                          className="w-full rounded-xl border border-gray-200 px-4 py-3 pr-16 text-sm outline-none focus:border-violet-400 focus:ring-2 focus:ring-violet-100 disabled:bg-gray-100"
+                        />
+
+                        <button
+                          type="button"
+                          onClick={() => setShowCurrentPassword(!showCurrentPassword)}
+                          disabled={accountLoading}
+                          className="absolute right-4 top-1/2 -translate-y-1/2 text-sm font-semibold text-violet-600 hover:text-violet-800 disabled:opacity-50"
+                        >
+                          {showCurrentPassword ? "Hide" : "Show"}
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* New Password */}
+                    <div>
+                      <label className="mb-2 block text-sm font-medium text-gray-700">
+                        New Password
+                      </label>
+
+                      <div className="relative">
+                        <input
+                          type={showNewPassword ? "text" : "password"}
+                          value={newPassword}
+                          onChange={(e) => setNewPassword(e.target.value)}
+                          placeholder="Enter new password (min. 8 characters)"
+                          autoComplete="new-password"
+                          minLength={8}
+                          maxLength={128}
+                          disabled={accountLoading}
+                          className="w-full rounded-xl border border-gray-200 px-4 py-3 pr-16 text-sm outline-none focus:border-violet-400 focus:ring-2 focus:ring-violet-100 disabled:bg-gray-100"
+                        />
+
+                        <button
+                          type="button"
+                          onClick={() => setShowNewPassword(!showNewPassword)}
+                          disabled={accountLoading}
+                          className="absolute right-4 top-1/2 -translate-y-1/2 text-sm font-semibold text-violet-600 hover:text-violet-800 disabled:opacity-50"
+                        >
+                          {showNewPassword ? "Hide" : "Show"}
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* Confirm New Password */}
+                    <div>
+                      <label className="mb-2 block text-sm font-medium text-gray-700">
+                        Confirm New Password
+                      </label>
+
+                      <div className="relative">
+                        <input
+                          type={showConfirmPassword ? "text" : "password"}
+                          value={confirmPassword}
+                          onChange={(e) => setConfirmPassword(e.target.value)}
+                          placeholder="Confirm your new password"
+                          autoComplete="new-password"
+                          minLength={8}
+                          maxLength={128}
+                          disabled={accountLoading}
+                          className="w-full rounded-xl border border-gray-200 px-4 py-3 pr-16 text-sm outline-none focus:border-violet-400 focus:ring-2 focus:ring-violet-100 disabled:bg-gray-100"
+                        />
+
+                        <button
+                          type="button"
+                          onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                          disabled={accountLoading}
+                          className="absolute right-4 top-1/2 -translate-y-1/2 text-sm font-semibold text-violet-600 hover:text-violet-800 disabled:opacity-50"
+                        >
+                          {showConfirmPassword ? "Hide" : "Show"}
+                        </button>
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={handleChangePassword}
+                      disabled={
+                        accountLoading ||
+                        !currentPassword ||
+                        !newPassword ||
+                        !confirmPassword
+                      }
+                      className="w-full rounded-xl bg-violet-600 px-4 py-3 text-sm font-semibold text-white transition hover:bg-violet-700 disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      {accountLoading
+                        ? "Updating Password..."
+                        : "Change Password"}
+                    </button>
+
+                    <p className="text-xs text-gray-500">
+                      After changing your password, you will be signed out. Please log in again with your new password.
+                    </p>
+
+                  </div>
+                )}
+
+              </div>
+            )}
+
+          </div>
+        </div>
+      )}
+
     </main>
   );
 }

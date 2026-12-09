@@ -559,6 +559,28 @@ function Schedule() {
   // --------------------------------------------------
 
   const handleOpenComplete = (session) => {
+    const sessionDate = getSessionDate(session)
+    const todayKey = formatDateKey(new Date())
+    const sessionDateKey = sessionDate
+      ? formatDateKey(sessionDate)
+      : ''
+
+    // Ask for confirmation before completing a future session.
+    if (sessionDateKey > todayKey) {
+      const confirmed = window.confirm(
+        `This session is scheduled for ${sessionDate.toLocaleDateString(
+          'en-IN',
+          {
+            day: 'numeric',
+            month: 'long',
+            year: 'numeric',
+          }
+        )}, not today. Are you sure you want to mark it as complete now?`
+      )
+
+      if (!confirmed) return
+    }
+
     setCompletingSession(session)
     setActualStudiedMinutes('')
     setCarryForwardChoice(false)
@@ -1118,7 +1140,7 @@ function Schedule() {
                   !Number.isFinite(Number(actualStudiedMinutes)) ||
                   Number(actualStudiedMinutes) < 0
                 }
-                className="flex items-center justify-center gap-2 rounded-xl bg-[#8055c7] px-5 py-3 text-sm font-semibold text-white hover:bg-[#6d43ae] disabled:cursor-not-allowed disabled:opacity-50"
+                className="flex items-center justify-center gap-2 rounded-xl bg-[#8055c7] px-5 py-3 text-xs font-semibold text-white hover:bg-[#6d43ae] disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {completing && (
                   <LoaderCircle size={16} className="animate-spin" />

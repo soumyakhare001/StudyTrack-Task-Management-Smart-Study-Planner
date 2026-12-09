@@ -1,5 +1,5 @@
 
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import {
   Clock3,
   Target,
@@ -21,8 +21,9 @@ const periods = [
 ]
 
 function formatTime(minutes = 0) {
-  const hours = Math.floor(minutes / 60)
-  const remainingMinutes = minutes % 60
+  const value = Math.max(0, Math.round(Number(minutes) || 0))
+  const hours = Math.floor(value / 60)
+  const remainingMinutes = value % 60
 
   if (hours === 0) return `${remainingMinutes} min`
   if (remainingMinutes === 0) return `${hours} hrs`
@@ -30,11 +31,33 @@ function formatTime(minutes = 0) {
   return `${hours} hrs ${remainingMinutes} min`
 }
 
+function getLocalDateKey(date) {
+  const d = new Date(date)
+
+  if (Number.isNaN(d.getTime())) return ''
+
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+
 function formatDate(date) {
-  return new Date(date).toLocaleDateString('en-IN', {
+  if (!date) return 'Date unavailable'
+
+  const d = new Date(date)
+
+  if (Number.isNaN(d.getTime())) return 'Date unavailable'
+
+  return d.toLocaleDateString('en-IN', {
     day: 'numeric',
     month: 'short'
   })
+}
+
+function getActualSessionDate(session) {
+  return (
+    session.endTime ||
+    session.actualStartTime ||
+    session.startTime
+  )
 }
 
 function Analytics() {
@@ -100,9 +123,48 @@ function Analytics() {
       ]
     : []
 
-  const weeklyActivity = analytics?.weeklyActivity || []
+  // Calculate weekly activity using actual study dates.
+  const weeklyActivity = useMemo(() => {
+    const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
+
+    const today = new Date()
+    const monday = new Date(today)
+    const currentDay = monday.getDay()
+
+    monday.setDate(
+      monday.getDate() - (currentDay === 0 ? 6 : currentDay - 1)
+    )
+    monday.setHours(0, 0, 0, 0)
+
+    const activityMap = {}
+
+    ;(analytics?.history || []).forEach(session => {
+      const actualDate = getActualSessionDate(session)
+      const dateKey = getLocalDateKey(actualDate)
+
+      if (!dateKey || Number(session.actualDuration) <= 0) return
+
+      activityMap[dateKey] =
+        (activityMap[dateKey] || 0) +
+        (Number(session.actualDuration) || 0)
+    })
+
+    return days.map((day, index) => {
+      const date = new Date(monday)
+      date.setDate(monday.getDate() + index)
+
+      const dateKey = getLocalDateKey(date)
+
+      return {
+        day,
+        date: dateKey,
+        minutes: activityMap[dateKey] || 0
+      }
+    })
+  }, [analytics])
+
   const maxMinutes = Math.max(
-    ...weeklyActivity.map((day) => day.minutes),
+    ...weeklyActivity.map(day => day.minutes),
     1
   )
 
@@ -126,7 +188,7 @@ function Analytics() {
 
       {/* Period filters */}
       <section className="flex flex-wrap gap-2">
-        {periods.map((item) => (
+        {periods.map(item => (
           <button
             key={item.value}
             type="button"
@@ -199,7 +261,7 @@ function Analytics() {
               </div>
 
               <div className="mt-8 flex h-48 items-end justify-between gap-3">
-                {weeklyActivity.map((day) => (
+                {weeklyActivity.map(day => (
                   <div
                     key={day.date}
                     className="flex h-full flex-1 flex-col items-center justify-end gap-3"
@@ -313,7 +375,7 @@ function Analytics() {
               </div>
             ) : (
               <div className="mt-6 space-y-3">
-                {analytics.history.map((session) => (
+                {analytics.history.map(session => (
                   <article
                     key={session._id}
                     className="flex flex-col gap-3 rounded-xl border border-purple-100 p-4 sm:flex-row sm:items-center sm:justify-between"
@@ -323,7 +385,8 @@ function Analytics() {
                         {session.title || 'Study Session'}
                       </h3>
                       <p className="mt-1 text-xs text-gray-500">
-                        {session.subject || 'General study'} · {formatDate(session.startTime)}
+                        {session.subject || 'General study'} ·{' '}
+                        {formatDate(getActualSessionDate(session))}
                       </p>
                     </div>
 
