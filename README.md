@@ -209,7 +209,7 @@ Use the scripts configured in each directory's `package.json`. Open the local UR
 MCA Student | Aspiring Software Engineer
 
 - **GitHub:** [soumyakhare001](https://github.com/soumyakhare001)
-- **LinkedIn:** [Connect on LinkedIn](https://www.linkedin.com/soumyakhare-4a1b2c)
+- **LinkedIn:** [Connect on LinkedIn](www.linkedin.com/in/soumya-khare-4a1b2c)
 
 ---
 
