@@ -209,11 +209,8 @@ Use the scripts configured in each directory's `package.json`. Open the local UR
 MCA Student | Aspiring Software Engineer
 
 - **GitHub:** [soumyakhare001](https://github.com/soumyakhare001)
-- **LinkedIn:** [Connect on LinkedIn](www.linkedin.com/in/soumya-khare-4a1b2c)
+- **LinkedIn:** (www.linkedin.com/in/soumya-khare-4a1b2c)
 
 ---
-
-*Built with dedication to make academic task management and study planning more organized.*
-
 
 Built with 💜 to make academic task management simpler.
