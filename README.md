@@ -1,56 +1,111 @@
-# StudyTrack 📚
+# StudyTrack — Task Management & Smart Study Planner
 
-**StudyTrack** is a full-stack task management web application designed to help students organize their academic tasks, manage assignments, and track their progress in one place.
+StudyTrack is a full-stack task management and study planning application designed to help students organize their academic work, manage deadlines, plan study sessions, and track their productivity.
 
-## ✨ Features
+The application combines a task management platform with **Zen**, an integrated study scheduling system that converts pending tasks into structured study sessions based on availability, priority, deadlines, and study preferences.
 
-- **User Authentication:** Secure login and signup using JWT-based authentication and password hashing.
-- **Dashboard:** View total, pending, and completed task statistics.
-- **Task Management:** Create, view, edit, and delete tasks.
-- **Task Completion Tracking:** Mark tasks as completed and track their status.
-- **Priority Management:** Organize tasks by priority.
-- **Task Search:** Search for tasks from the task listing page.
-- **Responsive UI:** A clean interface styled with Tailwind CSS.
+## Key Features
 
-## 🛠️ Tech Stack
+### 1. Task Management
 
-**Frontend**
-- React.js
-- Tailwind CSS
-- Axios
-- React Router
-- React Icons
+- Create, view, update, and delete tasks.
+- Organize tasks by priority and deadline.
+- Track pending, completed, overdue, and upcoming tasks.
+- Search and manage tasks through an interactive dashboard.
 
-**Backend**
-- Node.js
-- Express.js
-- MongoDB
-- Mongoose
-- JWT Authentication
-- bcrypt
+### 2. Authentication & Account Management
 
-## 📁 Project Structure
+- User registration and login.
+- JWT-based authentication.
+- Password hashing.
+- Protected routes and user-specific data.
+- Change password and email functionality.
+
+### 3. Zen — Smart Study Planner
+
+Zen helps users turn their pending tasks into an organized study schedule.
+
+- Generates a seven-day study schedule.
+- Fetches pending tasks from StudyTrack.
+- Considers task priority and deadlines.
+- Uses user availability and study preferences.
+- Allocates study sessions into available time slots.
+- Supports daily study goals, preferred session durations, and breaks.
+- Carries forward unfinished session time when a session is completed.
+- Identifies tasks that could not be scheduled.
+
+### 4. Productivity Analytics
+
+- Track completed study sessions.
+- Monitor total study duration.
+- View completion rates and study streaks.
+- Analyze weekly study activity.
+
+### 5. Admin Panel
+
+- Dedicated admin login.
+- Admin dashboard.
+- User management functionality.
+- Protected admin routes using middleware.
+
+## Technology Stack
+
+| Layer | Technologies |
+|---|---|
+| Frontend | React.js, Tailwind CSS, Axios |
+| Backend | Node.js, Express.js |
+| Database | MongoDB, Mongoose |
+| Authentication | JWT, bcrypt |
+| Routing | React Router |
+| Scheduling | JavaScript-based scheduling logic |
+| Version Control | Git, GitHub |
+
+## Project Structure
 
 ```text
-StudyTrack2/
-├── client/
+task-management-system/
+│
+├── client/                         # Main StudyTrack frontend
 │   └── src/
-│       └── components/
-│           ├── Home.jsx
-│           ├── ShowTask.jsx
-│           ├── AddTask.jsx
-│           ├── EditTask.jsx
-│           ├── Login.jsx
-│           └── Signin.jsx
-└── server/
-    ├── controller/
-    ├── middleware/
-    ├── models/
-    ├── router/
-    └── index.js
+│       ├── components/
+│       │   └── admin/
+│       ├── pages/
+│       │   └── admin/
+│       └── App.jsx
+│
+├── server/                         # Backend application
+│   ├── Config/
+│   ├── controller/
+│   │   ├── AdminController/
+│   │   ├── TaskController/
+│   │   ├── UserController/
+│   │   └── ZenController/
+│   ├── middleware/
+│   ├── models/
+│   ├── Routers/
+│   ├── scripts/
+│   ├── services/
+│   ├── index.js
+│   ├── package.json
+│   └── package-lock.json
+│
+├── zen-client/                     # Zen frontend
+│   ├── public/
+│   └── src/
+│       ├── assets/
+│       ├── components/
+│       ├── pages/
+│       ├── services/
+│       ├── App.css
+│       ├── App.jsx
+│       ├── index.css
+│       └── main.jsx
+│
+├── .gitignore
+└── README.md
 ```
 
-## ⚙️ Getting Started
+## Getting Started
 
 ### Prerequisites
 
@@ -58,80 +113,107 @@ StudyTrack2/
 - MongoDB database
 - Git
 
-### 1. Clone the repository
+### 1. Clone the Repository
 
 ```bash
-git clone https://github.com/soumyakhare001/task-management-system
-cd StudyTrack2
+git clone https://github.com/soumyakhare001/task-management-system.git
+
+cd task-management-system
 ```
 
-### 2. Install dependencies
+### 2. Install Dependencies
 
-Install the frontend dependencies:
+Install backend dependencies:
 
 ```bash
-cd client
+cd server
 npm install
 ```
 
-Install the backend dependencies:
+Install StudyTrack frontend dependencies:
 
 ```bash
-cd ../server
+cd ../client
 npm install
 ```
 
-### 3. Configure environment variables
+Install Zen frontend dependencies:
 
-Create a `.env` file in the server directory and configure the environment variables required by your backend.
+```bash
+cd ../zen-client
+npm install
+```
 
-Example:
+### 3. Configure Environment Variables
+
+Create the required `.env` files based on the environment variables used by the backend and frontend configuration.
+
+Example backend configuration:
 
 ```env
-PORT=4000
+PORT=your_port
 MONGODB_URL=your_mongodb_connection_string
 JWT_SECRET=your_jwt_secret
 ```
 
-Use the exact variable names expected by your backend code. Never commit your `.env` file or expose your database credentials or JWT secret.
+Use the exact variable names required by your implementation. Add any frontend API URL variables required by your Vite configuration.
 
-### 4. Run the application
+**Important:** Never commit `.env` files, database credentials, or authentication secrets.
 
-Start the backend using the script configured in `server/package.json`. For example, if your project uses a `dev` script:
+### 4. Run the Application
+
+Start the backend:
 
 ```bash
+cd server
 npm run dev
 ```
 
-Then open a separate terminal and start the frontend using the script configured in `client/package.json`.
+Start the StudyTrack frontend in a separate terminal:
 
 ```bash
 cd client
 npm run dev
 ```
 
-Open the local URL displayed by the frontend development server.
+Start the Zen frontend in another terminal:
 
-## 🔐 Security
+```bash
+cd zen-client
+npm run dev
+```
 
-- Authentication-protected API routes.
-- Password hashing with bcrypt.
-- JWT-based authentication.
-- Environment variables for sensitive configuration.
+Use the scripts configured in each directory's `package.json`. Open the local URLs provided by the development servers.
 
-## 🎯 Project Goal
+## Core Engineering Highlights
 
-StudyTrack was built to practice full-stack web development, REST API integration, authentication, database operations, and building a practical application with React and Node.js.
+- Designed and integrated RESTful APIs for task and user management.
+- Implemented JWT-based authentication and protected routes.
+- Built a scheduling workflow that allocates study sessions using task priority, deadlines, and user availability.
+- Implemented adaptive carry-forward logic for unfinished study sessions.
+- Developed productivity analytics based on study session activity.
+- Organized backend functionality using modular controllers, middleware, models, and services.
+- Separated frontend, backend, and study planner responsibilities into organized application modules.
 
-## 👩‍💻 Author
+## Future Improvements
+
+- Expand automated testing for APIs and scheduling logic.
+- Improve scheduling optimization and edge-case handling.
+- Add more detailed productivity insights.
+- Improve deployment and application monitoring.
+
+## Author
 
 **Soumya Khare**
 
 MCA Student | Aspiring Software Engineer
 
-- GitHub: https://github.com/soumyakhare001
-- LinkedIn: (https://www.linkedin.com/soumya-khare-4a1b2c)
+- **GitHub:** [soumyakhare001](https://github.com/soumyakhare001)
+- **LinkedIn:** [Connect on LinkedIn](https://www.linkedin.com/soumyakhare-4a1b2c)
 
 ---
+
+*Built with dedication to make academic task management and study planning more organized.*
+
 
 Built with 💜 to make academic task management simpler.
