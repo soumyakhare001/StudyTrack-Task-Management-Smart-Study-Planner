@@ -4,9 +4,10 @@
   "main": "index.js",
   "type": "module",
   "scripts": {
-    "dev": "nodemon index.js",
-    "create-admin": "node scripts/createAdmin.js"
-  },
+  "dev": "nodemon index.js",
+  "start": "node index.js",
+  "create-admin": "node scripts/createAdmin.js"
+},
   "keywords": [],
   "author": "",
   "license": "ISC",
