@@ -33,7 +33,7 @@ function LoadingScreen() {
 
 function RedirectToSignin() {
   useEffect(() => {
-    window.location.replace('http://localhost:5173/signin');
+    window.location.replace('https://task-management-system-five-pink.vercel.app/signin');
   }, []);
 
   return null;

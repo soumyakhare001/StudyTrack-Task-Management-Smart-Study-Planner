@@ -96,7 +96,7 @@ function Home() {
 
   // Open Zen
   const openZen = () => {
-    window.location.href = "http://localhost:5174";
+    window.location.href = "study-track-task-management-smart-s-rho.vercel.app";
   };
 
   // Logout

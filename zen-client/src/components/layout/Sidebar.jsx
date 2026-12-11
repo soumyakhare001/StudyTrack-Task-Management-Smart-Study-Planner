@@ -70,7 +70,7 @@ function Sidebar() {
 
       <div className="mt-4 hidden md:block">
         <a
-          href="http://localhost:5173/home"
+          href="https://task-management-system-five-pink.vercel.app/home"
           className="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium text-gray-500 transition hover:bg-[#f0e9fb] hover:text-[#7546b5]"
         >
           <ArrowLeft size={19} />
