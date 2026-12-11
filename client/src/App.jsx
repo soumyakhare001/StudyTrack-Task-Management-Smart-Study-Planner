@@ -25,7 +25,7 @@ import AdminLogin from './pages/admin/AdminLogin.jsx';
 import AdminDashboard from './pages/admin/AdminDashboard.jsx';
 import AdminSidebar from './components/admin/AdminSidebar.jsx';
 
-export const serverurl ="https://studytrack-backend-qntm.onrender.com";
+export const serverurl = "https://task-management-system-5n39.onrender.com";
 
 function EntryRoute() {
   const [checking, setChecking] = useState(true);
