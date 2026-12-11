@@ -68,14 +68,21 @@ const getPlannedEndTime = (session) => {
 }
 
 const formatDuration = (minutes) => {
-  const safeMinutes = Number(minutes) || 0
-  const hours = Math.floor(safeMinutes / 60)
-  const remainingMinutes = safeMinutes % 60
+  const safeMinutes = Math.max(0, Math.floor(Number(minutes) || 0));
 
-  if (hours && remainingMinutes) return `${hours} hr ${remainingMinutes} min`
-  if (hours) return `${hours} hr`
-  return `${remainingMinutes} min`
-}
+  const hours = Math.floor(safeMinutes / 60);
+  const remainingMinutes = safeMinutes % 60;
+
+  if (hours > 0 && remainingMinutes > 0) {
+    return `${hours} hr ${remainingMinutes} min`;
+  }
+
+  if (hours > 0) {
+    return `${hours} hr`;
+  }
+
+  return `${remainingMinutes} min`;
+};
 
 const getSessionDate = (session) => getDateFromValue(session.startTime)
 
