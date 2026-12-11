@@ -9,7 +9,7 @@ import {
   LockKeyhole
 } from 'lucide-react';
 
-const serverurl = 'https://studytrack-backend-qntm.onrender.com';
+const serverurl = 'https://task-management-system-5n39.onrender.com';
 
 function AdminLogin({ onLoginSuccess }) {
   const navigate = useNavigate();

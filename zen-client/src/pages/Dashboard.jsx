@@ -15,7 +15,7 @@ import {
 
 import api from '../services/api'
 
-const API_URL = 'https://studytrack-backend-qntm.onrender.com/api'
+const API_URL = 'https://task-management-system-5n39.onrender.com/api'
 
 const formatMinutes = (minutes = 0) => {
   const value = Math.max(0, Math.round(minutes))

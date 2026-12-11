@@ -1,7 +1,7 @@
 
 import axios from 'axios'
 
-export const API_BASE_URL = 'https://studytrack-backend-qntm.onrender.com/api'
+export const API_BASE_URL = 'https://task-management-system-5n39.onrender.com/api'
 
 const api = axios.create({
   baseURL: API_BASE_URL,
