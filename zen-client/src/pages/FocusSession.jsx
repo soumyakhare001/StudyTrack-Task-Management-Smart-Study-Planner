@@ -16,7 +16,7 @@ import {
   CalendarClock
 } from 'lucide-react'
 
-const API_URL = 'http://localhost:1000/api'
+const API_URL = 'https://studytrack-backend-qntm.onrender.com/api'
 
 function FocusSession() {
   const [sessions, setSessions] = useState([])

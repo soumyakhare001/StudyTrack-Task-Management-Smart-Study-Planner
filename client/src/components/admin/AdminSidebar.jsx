@@ -11,7 +11,7 @@ import {
   X
 } from 'lucide-react';
 
-const serverurl = 'http://localhost:1000';
+const serverurl = 'https://studytrack-backend-qntm.onrender.com';
 
 function AdminSidebar({ onLogout }) {
   const navigate = useNavigate();

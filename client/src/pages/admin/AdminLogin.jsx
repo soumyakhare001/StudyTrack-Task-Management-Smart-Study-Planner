@@ -9,7 +9,7 @@ import {
   LockKeyhole
 } from 'lucide-react';
 
-const serverurl = 'http://localhost:1000';
+const serverurl = 'https://studytrack-backend-qntm.onrender.com';
 
 function AdminLogin({ onLoginSuccess }) {
   const navigate = useNavigate();

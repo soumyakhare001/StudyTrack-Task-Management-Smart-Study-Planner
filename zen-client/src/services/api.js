@@ -1,10 +1,10 @@
 
 import axios from 'axios'
 
-const serverUrl = 'http://localhost:1000/api'
+export const API_BASE_URL = 'https://studytrack-backend-qntm.onrender.com/api'
 
 const api = axios.create({
-  baseURL: serverUrl,
+  baseURL: API_BASE_URL,
   withCredentials: true,
   headers: {
     'Content-Type': 'application/json'

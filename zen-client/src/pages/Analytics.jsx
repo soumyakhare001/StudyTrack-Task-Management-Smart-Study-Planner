@@ -12,7 +12,7 @@ import {
   RefreshCw
 } from 'lucide-react'
 
-const API_URL = 'http://localhost:1000/api/zen/schedule/analytics'
+const API_URL = 'https://studytrack-backend-qntm.onrender.com/api/zen/schedule/analytics'
 
 const periods = [
   { label: 'This week', value: 'week' },

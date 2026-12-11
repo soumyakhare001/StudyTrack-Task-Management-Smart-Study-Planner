@@ -14,20 +14,16 @@ const port = process.env.PORT || 5000;
 
 const allowedOrigins = [
   'http://localhost:5173',
-  'http://localhost:5174'
+  'http://localhost:5174',
+  ...(process.env.CLIENT_URLS || '')
+    .split(',')
+    .map(url => url.trim())
+    .filter(Boolean)
 ];
 
 const isAllowedOrigin = (origin) => {
   if (!origin) return true;
-
-  if (allowedOrigins.includes(origin)) {
-    return true;
-  }
-
-  return (
-    origin.startsWith('https://task-management-system-') &&
-    origin.endsWith('-soumyakhare0001-1304s-projects.vercel.app')
-  );
+  return allowedOrigins.includes(origin);
 };
 
 app.use(cors({

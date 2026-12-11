@@ -15,7 +15,7 @@ import {
 
 import axios from 'axios';
 
-const serverurl = "http://localhost:1000";
+const serverurl = "https://studytrack-backend-qntm.onrender.com";
 
 const formatMinutes = (minutes = 0) => {
     const value = Math.round(minutes)

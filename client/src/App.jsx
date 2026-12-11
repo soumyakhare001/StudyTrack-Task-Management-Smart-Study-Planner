@@ -25,7 +25,7 @@ import AdminLogin from './pages/admin/AdminLogin.jsx';
 import AdminDashboard from './pages/admin/AdminDashboard.jsx';
 import AdminSidebar from './components/admin/AdminSidebar.jsx';
 
-export const serverurl = "http://localhost:1000";
+export const serverurl ="https://studytrack-backend-qntm.onrender.com";
 
 function EntryRoute() {
   const [checking, setChecking] = useState(true);
